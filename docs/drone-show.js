@@ -1683,6 +1683,11 @@
       if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
       clearTimeout(idleTimer);
     },
+    setPhoto(src) {
+      if (!src) return;
+      window.PHOTO_SRC = src;
+      if (canvas) loadImageFromSrc(src);
+    },
     isActive() { return isRunning; }
   };
 })();

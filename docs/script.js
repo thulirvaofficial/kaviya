@@ -7,12 +7,14 @@
 const CONFIG_STORAGE_KEY = "pandaLoveAdminConfig_v1";
 
 const DEFAULT_SITE_CONFIG = {
-  lockEnabled: false,
+  lockEnabled: true,
   unlockDateTime: "2026-12-14T00:00",
+  lockMessage: "Unaku oru surprise iruku, un birthday ku na inga iruka mattan athan intha surprise. I love you Kaviya 💖",
   lockNote: "✨ The surprise unlocks automatically at the scheduled time ✨",
   passcode: "1412",
   adminPin: "1412",
   images: {
+    dronePhoto: (typeof window !== "undefined" && window.PHOTO_SRC) ? window.PHOTO_SRC : "",
     ask: "assets/shinchan-birthday.png",
     typing: "assets/panda_love_1.png",
     wrong: "assets/panda_love_5.png",
@@ -32,11 +34,11 @@ const DEFAULT_SITE_CONFIG = {
     memory5: "assets/memory5.jpg"
   },
   memoryCaptions: [
-    "Sweet Celebration! 🎂",
-    "Little Surprises 🎁",
-    "Endless Smiles! 🎈",
-    "Make A Wish 🕯️✨",
-    "Always & Forever 🐼"
+    "Always Smiling 💖",
+    "My Favorite Picture 🌸",
+    "Together Forever 🐼",
+    "Sweetest Memories 💗",
+    "Us & Forever ❤️"
   ],
   loveLetter: {
     headline: "Happy birthday to my favourite\nperson! ❤️",
@@ -57,25 +59,32 @@ function cloneDefaultConfig() {
   return JSON.parse(JSON.stringify(DEFAULT_SITE_CONFIG));
 }
 
+function mergeSiteConfig(base, extra) {
+  if (!extra || typeof extra !== "object") return base;
+  return {
+    ...base,
+    ...extra,
+    images: { ...base.images, ...(extra.images || {}) },
+    memoryCaptions: Array.isArray(extra.memoryCaptions) && extra.memoryCaptions.length === 5
+      ? extra.memoryCaptions
+      : base.memoryCaptions,
+    loveLetter: { ...base.loveLetter, ...(extra.loveLetter || {}) },
+    finalLetter: { ...base.finalLetter, ...(extra.finalLetter || {}) }
+  };
+}
+
 function loadSiteConfig() {
+  let cfg = cloneDefaultConfig();
+  if (typeof window !== "undefined" && window.SITE_CONFIG_OVERRIDE) {
+    cfg = mergeSiteConfig(cfg, window.SITE_CONFIG_OVERRIDE);
+  }
   try {
     const raw = localStorage.getItem(CONFIG_STORAGE_KEY);
-    if (!raw) return cloneDefaultConfig();
-    const parsed = JSON.parse(raw);
-    const def = cloneDefaultConfig();
-    return {
-      ...def,
-      ...parsed,
-      images: { ...def.images, ...(parsed.images || {}) },
-      memoryCaptions: Array.isArray(parsed.memoryCaptions) && parsed.memoryCaptions.length === 5
-        ? parsed.memoryCaptions
-        : def.memoryCaptions,
-      loveLetter: { ...def.loveLetter, ...(parsed.loveLetter || {}) },
-      finalLetter: { ...def.finalLetter, ...(parsed.finalLetter || {}) }
-    };
+    if (!raw) return cfg;
+    return mergeSiteConfig(cfg, JSON.parse(raw));
   } catch (err) {
     console.warn("Could not load saved config, using defaults:", err);
-    return cloneDefaultConfig();
+    return cfg;
   }
 }
 
@@ -1157,7 +1166,7 @@ function triggerMidnight() {
       droneScreen.setAttribute('aria-hidden', 'false');
       window.DroneShow.start();
       if (droneAutoTimer) clearTimeout(droneAutoTimer);
-      droneAutoTimer = setTimeout(proceedFromDroneToPin, 16000);
+      droneAutoTimer = setTimeout(proceedFromDroneToPin, 15000);
     } else {
       const qs = document.getElementById('quiz-screen');
       if (qs) qs.classList.add('show');
@@ -1215,6 +1224,7 @@ function initAvailabilityLock() {
   const secondsEl = document.getElementById("unlock-seconds");
   const headingEl = document.getElementById("unlock-date-heading");
   const dotsEl = document.getElementById("unlock-date-dots");
+  const msgEl = document.getElementById("unlock-message");
   const noteEl = document.getElementById("unlock-note");
 
   if (!lock) {
@@ -1228,6 +1238,7 @@ function initAvailabilityLock() {
 
   if (headingEl) headingEl.textContent = labels.heading;
   if (dotsEl) dotsEl.textContent = labels.dots;
+  if (msgEl) msgEl.textContent = siteConfig.lockMessage || DEFAULT_SITE_CONFIG.lockMessage;
   if (noteEl) noteEl.textContent = siteConfig.lockNote || DEFAULT_SITE_CONFIG.lockNote;
 
   const isLocked = Boolean(siteConfig.lockEnabled) && !isNaN(targetMs) && (targetMs > Date.now());
@@ -1302,6 +1313,13 @@ function applySiteConfig() {
     }
   });
 
+  if (siteConfig.images.dronePhoto) {
+    window.PHOTO_SRC = siteConfig.images.dronePhoto;
+    if (window.DroneShow && typeof window.DroneShow.setPhoto === "function") {
+      window.DroneShow.setPhoto(siteConfig.images.dronePhoto);
+    }
+  }
+
   if (enteredDigits.length === 0) {
     setImgSrcIfExists("panda-quiz-img", PANDA_EMOTIONS.ask.src);
   }
@@ -1340,6 +1358,7 @@ function applySiteConfig() {
 
 /* ─── ADMIN PANEL LOGIC ─── */
 const ADMIN_IMAGE_FIELDS = [
+  { key: "dronePhoto", label: "Drone Show: Portrait Photo" },
   { key: "ask", label: "Passcode Screen: Waiting Panda" },
   { key: "typing", label: "Passcode Screen: Typing Panda" },
   { key: "wrong", label: "Passcode Screen: Wrong Code Panda" },
@@ -1443,6 +1462,8 @@ function updateAdminLockPreview() {
 function populateAdminForm() {
   document.getElementById("cfg-lock-enabled").checked = Boolean(siteConfig.lockEnabled);
   document.getElementById("cfg-unlock-datetime").value = siteConfig.unlockDateTime || "2026-12-14T00:00";
+  const lockMsgEl = document.getElementById("cfg-lock-message");
+  if (lockMsgEl) lockMsgEl.value = siteConfig.lockMessage || "";
   document.getElementById("cfg-lock-note").value = siteConfig.lockNote || "";
 
   document.getElementById("cfg-passcode").value = siteConfig.passcode || "1412";
@@ -1595,9 +1616,11 @@ function saveAdminConfig() {
     return;
   }
 
+  const lockMsgInput = document.getElementById("cfg-lock-message");
   siteConfig = {
     lockEnabled: document.getElementById("cfg-lock-enabled").checked,
     unlockDateTime: document.getElementById("cfg-unlock-datetime").value || "2026-12-14T00:00",
+    lockMessage: lockMsgInput ? lockMsgInput.value : (siteConfig.lockMessage || DEFAULT_SITE_CONFIG.lockMessage),
     lockNote: document.getElementById("cfg-lock-note").value,
     passcode: newPasscode,
     adminPin: newAdminPin,
@@ -1621,13 +1644,52 @@ function saveAdminConfig() {
   // Always apply live to the website first
   applySiteConfig();
 
+  let savedLocal = false;
   try {
     localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(siteConfig));
-    if (statusEl) statusEl.textContent = "✅ Saved & applied!";
+    savedLocal = true;
   } catch (err) {
-    console.error("Failed to save config:", err);
-    if (statusEl) statusEl.textContent = "✅ Applied live! (Storage full for large files — use smaller GIFs/URLs to persist)";
+    console.error("Failed to save config to localStorage:", err);
   }
+
+  // Also persist directly to site-config.js / photo.js when running via local_server.py
+  fetch("/api/save-config", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(siteConfig)
+  })
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (res && res.ok && statusEl) {
+        statusEl.textContent = "✅ Saved to code (site-config.js) & applied!";
+      } else if (statusEl) {
+        statusEl.textContent = savedLocal
+          ? "✅ Saved & applied! (Click 'Save to Code' to download site-config.js)"
+          : "✅ Applied live! (Click 'Save to Code' to download site-config.js)";
+      }
+    })
+    .catch(() => {
+      if (statusEl) {
+        statusEl.textContent = savedLocal
+          ? "✅ Saved & applied! (Click 'Save to Code' to download site-config.js)"
+          : "✅ Applied live! (Click 'Save to Code' to download site-config.js)";
+      }
+    });
+}
+
+function downloadSiteConfigJs() {
+  const content =
+    "// Auto-generated site configuration overrides (editable via Admin Panel)\n" +
+    "window.SITE_CONFIG_OVERRIDE = " + JSON.stringify(siteConfig, null, 2) + ";\n";
+  const blob = new Blob([content], { type: "application/javascript" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "site-config.js";
+  a.click();
+  URL.revokeObjectURL(url);
+  const statusEl = document.getElementById("admin-save-status");
+  if (statusEl) statusEl.textContent = "📄 Downloaded site-config.js! Replace it in your folder & push.";
 }
 
 function resetAdminConfig() {
