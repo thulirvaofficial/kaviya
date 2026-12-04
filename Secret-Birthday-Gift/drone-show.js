@@ -5,9 +5,9 @@
 (function () {
   "use strict";
 
-  const STORAGE_NAME_KEY = "droneShowName_v1";
+  const STORAGE_NAME_KEY = "droneShowName_v2";
   const STORAGE_SOUND_KEY = "droneShowSound_v1";
-  const DEFAULT_NAME = "KAVIYA";
+  const DEFAULT_NAME = "HAPPY BIRTHDAY KAVIYA";
   const LOOP_DURATION = 27.0;
 
   /* ─── MATH & COLOUR HELPERS ─── */
@@ -619,7 +619,30 @@
   function buildDrones(photo, name, W, H) {
     const horizon = H * 0.965;
     const cleanName = (name || "").toUpperCase().slice(0, 24).trim();
-    const textH = cleanName ? Math.min(H * 0.06, W * 0.1) : 0;
+    const lineH = cleanName ? Math.min(H * 0.058, W * 0.095) : 0;
+    const baseUnit = lineH / 6;
+
+    // Split into 2 lines at a word boundary if 1 line would shrink too small on narrow screens
+    let nameLines = [];
+    if (cleanName) {
+      const singleUnits = cleanName.length * 4 + Math.max(0, cleanName.length - 1) * 1.6;
+      if (singleUnits * baseUnit > W * 0.82 && cleanName.includes(" ")) {
+        const words = cleanName.split(/\s+/);
+        let bestSplit = 1, bestDiff = Infinity;
+        for (let i = 1; i < words.length; i++) {
+          const l1 = words.slice(0, i).join(" ");
+          const l2 = words.slice(i).join(" ");
+          const diff = Math.abs(l1.length - l2.length);
+          if (diff < bestDiff) { bestDiff = diff; bestSplit = i; }
+        }
+        nameLines = [words.slice(0, bestSplit).join(" "), words.slice(bestSplit).join(" ")];
+      } else {
+        nameLines = [cleanName];
+      }
+    }
+
+    const lineGap = nameLines.length > 1 ? lineH * 0.45 : 0;
+    const textH = cleanName ? (nameLines.length * lineH + lineGap) : 0;
     const gap = cleanName ? H * 0.02 : 0;
     const room = horizon - H * (W > H ? 0.14 : 0.11);
 
@@ -848,40 +871,45 @@
       }
     }
 
-    // Name drones in single-stroke font
-    if (cleanName) {
-      let unit = textH / 6;
-      const chars = Array.from(cleanName);
-      const totalUnits = chars.length * 4 + Math.max(0, chars.length - 1) * 1.6;
-      if (totalUnits * unit > W * 0.82) unit = (W * 0.82) / totalUnits;
+    // Name drones in single-stroke font (supports 1 or 2 lines cleanly)
+    if (nameLines.length > 0) {
+      let unit = lineH / 6;
+      const maxLineChars = Math.max(...nameLines.map(l => l.length));
+      const maxLineUnits = maxLineChars * 4 + Math.max(0, maxLineChars - 1) * 1.6;
+      if (maxLineUnits * unit > W * 0.82) unit = (W * 0.82) / maxLineUnits;
       const step = 0.78 * unit;
-      const nameTop = top + portraitH + gap;
-      const startX = (W - totalUnits * unit) * 0.5;
       const nameCol = [255, 196, 140];
       const nameCore = mixWhite(nameCol, 0.7);
       const namePts = [];
 
-      chars.forEach((ch, ci) => {
-        const ox = startX + ci * 5.6 * unit;
-        const strokes = GLYPHS[ch];
-        if (!strokes) return;
-        strokes.forEach(poly => {
-          for (let s = 0; s < poly.length; s++) {
-            const p0 = poly[s];
-            const x0 = ox + p0[0] * unit, y0 = nameTop + p0[1] * unit;
-            if (s === poly.length - 1) {
-              namePts.push([x0, y0]);
-              continue;
+      nameLines.forEach((lineStr, li) => {
+        const chars = Array.from(lineStr);
+        const totalUnits = chars.length * 4 + Math.max(0, chars.length - 1) * 1.6;
+        const lineTop = top + portraitH + gap + li * (lineH + lineGap);
+        const startX = (W - totalUnits * unit) * 0.5;
+
+        chars.forEach((ch, ci) => {
+          const ox = startX + ci * 5.6 * unit;
+          const strokes = GLYPHS[ch];
+          if (!strokes) return;
+          strokes.forEach(poly => {
+            for (let s = 0; s < poly.length; s++) {
+              const p0 = poly[s];
+              const x0 = ox + p0[0] * unit, y0 = lineTop + p0[1] * unit;
+              if (s === poly.length - 1) {
+                namePts.push([x0, y0]);
+                continue;
+              }
+              const p1 = poly[s + 1];
+              const x1 = ox + p1[0] * unit, y1 = lineTop + p1[1] * unit;
+              const segLen = Math.hypot(x1 - x0, y1 - y0);
+              const steps = Math.max(1, Math.round(segLen / step));
+              for (let k = 0; k <= steps; k++) {
+                const t = k / steps;
+                namePts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
+              }
             }
-            const p1 = poly[s + 1];
-            const x1 = ox + p1[0] * unit, y1 = nameTop + p1[1] * unit;
-            const segLen = Math.hypot(x1 - x0, y1 - y0);
-            const steps = Math.max(1, Math.round(segLen / step));
-            for (let k = 0; k <= steps; k++) {
-              const t = k / steps;
-              namePts.push([x0 + (x1 - x0) * t, y0 + (y1 - y0) * t]);
-            }
-          }
+          });
         });
       });
 

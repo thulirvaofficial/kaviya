@@ -10,8 +10,8 @@ const DEFAULT_SITE_CONFIG = {
   lockEnabled: false,
   unlockDateTime: "2026-12-14T00:00",
   lockNote: "✨ The surprise unlocks automatically at the scheduled time ✨",
-  passcode: "2005",
-  adminPin: "2005",
+  passcode: "1412",
+  adminPin: "1412",
   images: {
     ask: "assets/shinchan-birthday.png",
     typing: "assets/panda_love_1.png",
@@ -175,7 +175,7 @@ function applyPandaEmotion(imgEl, pillEl, wrapEl, emotionKey) {
 }
 
 /* ─── PANDA PASSCODE VERIFICATION (4 DIGITS) ─── */
-let TARGET_PASSCODE = siteConfig.passcode || "2005";
+let TARGET_PASSCODE = siteConfig.passcode || "1412";
 let enteredDigits = "";
 
 function updateDateBoxes() {
@@ -1133,7 +1133,9 @@ function startCountdown() {
   }, 1000);
 }
 
-/* ─── MIDNIGHT REVEAL -> DRONE SHOW -> PIN LOCK ─── */
+/* ─── MIDNIGHT REVEAL -> DRONE SHOW (5s) -> PIN LOCK ─── */
+let droneAutoTimer = null;
+
 function triggerMidnight() {
   const burst = document.getElementById('midnight-burst');
   if (burst) burst.classList.add('flash');
@@ -1147,11 +1149,15 @@ function triggerMidnight() {
   }, 400);
   setTimeout(() => {
     const droneScreen = document.getElementById('drone-show-screen');
+    const adminBtn = document.getElementById('admin-trigger-btn');
     if (droneScreen && window.DroneShow) {
+      if (adminBtn) adminBtn.style.display = 'none';
       droneScreen.classList.remove('hidden-screen');
       droneScreen.classList.add('show-screen');
       droneScreen.setAttribute('aria-hidden', 'false');
       window.DroneShow.start();
+      if (droneAutoTimer) clearTimeout(droneAutoTimer);
+      droneAutoTimer = setTimeout(proceedFromDroneToPin, 5000);
     } else {
       const qs = document.getElementById('quiz-screen');
       if (qs) qs.classList.add('show');
@@ -1160,6 +1166,10 @@ function triggerMidnight() {
 }
 
 function proceedFromDroneToPin() {
+  if (droneAutoTimer) {
+    clearTimeout(droneAutoTimer);
+    droneAutoTimer = null;
+  }
   if (window.DroneShow) window.DroneShow.stop();
   const droneScreen = document.getElementById('drone-show-screen');
   if (droneScreen) {
@@ -1167,6 +1177,8 @@ function proceedFromDroneToPin() {
     droneScreen.classList.add('hidden-screen');
     droneScreen.setAttribute('aria-hidden', 'true');
   }
+  const adminBtn = document.getElementById('admin-trigger-btn');
+  if (adminBtn) adminBtn.style.display = '';
   const qs = document.getElementById('quiz-screen');
   if (qs) qs.classList.add('show');
 }
@@ -1282,7 +1294,7 @@ function setTextWithBreaks(id, text) {
 }
 
 function applySiteConfig() {
-  TARGET_PASSCODE = siteConfig.passcode || "2005";
+  TARGET_PASSCODE = siteConfig.passcode || "1412";
 
   Object.keys(PANDA_EMOTIONS).forEach(key => {
     if (siteConfig.images[key]) {
@@ -1293,6 +1305,7 @@ function applySiteConfig() {
   if (enteredDigits.length === 0) {
     setImgSrcIfExists("panda-quiz-img", PANDA_EMOTIONS.ask.src);
   }
+  setImgSrcIfExists("dance-gif", PANDA_EMOTIONS.dance.src);
   setImgSrcIfExists("gift-panda-img", PANDA_EMOTIONS.gift.src);
   setImgSrcIfExists("letter-polaroid-img", siteConfig.images.letterPolaroid);
 
@@ -1387,7 +1400,7 @@ function unlockAdminPanel() {
   const errEl = document.getElementById("admin-login-error");
   const entered = (pinInput ? pinInput.value : "").trim();
 
-  if (entered === (siteConfig.adminPin || "2005")) {
+  if (entered === (siteConfig.adminPin || "1412")) {
     adminUnlocked = true;
     document.getElementById("admin-login-view").classList.add("hidden");
     document.getElementById("admin-dashboard-view").classList.remove("hidden");
@@ -1432,8 +1445,8 @@ function populateAdminForm() {
   document.getElementById("cfg-unlock-datetime").value = siteConfig.unlockDateTime || "2026-12-14T00:00";
   document.getElementById("cfg-lock-note").value = siteConfig.lockNote || "";
 
-  document.getElementById("cfg-passcode").value = siteConfig.passcode || "2005";
-  document.getElementById("cfg-admin-pin").value = siteConfig.adminPin || "2005";
+  document.getElementById("cfg-passcode").value = siteConfig.passcode || "1412";
+  document.getElementById("cfg-admin-pin").value = siteConfig.adminPin || "1412";
 
   document.getElementById("cfg-letter-headline").value = siteConfig.loveLetter.headline;
   document.getElementById("cfg-letter-p1").value = siteConfig.loveLetter.p1;
@@ -1493,9 +1506,39 @@ function renderAdminImagesList() {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        draftImages[item.key] = reader.result;
-        thumb.src = reader.result;
-        urlInput.value = "(Uploaded image)";
+        const rawUrl = reader.result;
+        // Compress static photos (keep GIFs animated) so localStorage doesn't overflow
+        if (file.type && file.type !== "image/gif" && file.type.startsWith("image/")) {
+          const tempImg = new Image();
+          tempImg.onload = () => {
+            const maxDim = 900;
+            let w = tempImg.naturalWidth || tempImg.width;
+            let h = tempImg.naturalHeight || tempImg.height;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            c.getContext("2d").drawImage(tempImg, 0, 0, w, h);
+            const compressed = c.toDataURL("image/jpeg", 0.82);
+            draftImages[item.key] = compressed;
+            thumb.src = compressed;
+            urlInput.value = "(Uploaded image)";
+          };
+          tempImg.onerror = () => {
+            draftImages[item.key] = rawUrl;
+            thumb.src = rawUrl;
+            urlInput.value = "(Uploaded image)";
+          };
+          tempImg.src = rawUrl;
+        } else {
+          draftImages[item.key] = rawUrl;
+          thumb.src = rawUrl;
+          urlInput.value = "(Uploaded image)";
+        }
       };
       reader.readAsDataURL(file);
     };
@@ -1575,13 +1618,15 @@ function saveAdminConfig() {
     }
   };
 
+  // Always apply live to the website first
+  applySiteConfig();
+
   try {
     localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(siteConfig));
-    applySiteConfig();
     if (statusEl) statusEl.textContent = "✅ Saved & applied!";
   } catch (err) {
     console.error("Failed to save config:", err);
-    if (statusEl) statusEl.textContent = "⚠️ Storage full — try smaller images or URLs.";
+    if (statusEl) statusEl.textContent = "✅ Applied live! (Storage full for large files — use smaller GIFs/URLs to persist)";
   }
 }
 
