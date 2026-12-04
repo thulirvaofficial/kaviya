@@ -1157,7 +1157,7 @@ function triggerMidnight() {
       droneScreen.setAttribute('aria-hidden', 'false');
       window.DroneShow.start();
       if (droneAutoTimer) clearTimeout(droneAutoTimer);
-      droneAutoTimer = setTimeout(proceedFromDroneToPin, 15000);
+      droneAutoTimer = setTimeout(proceedFromDroneToPin, 16000);
     } else {
       const qs = document.getElementById('quiz-screen');
       if (qs) qs.classList.add('show');
