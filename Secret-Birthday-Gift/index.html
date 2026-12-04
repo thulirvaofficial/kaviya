@@ -23,9 +23,8 @@
       <div class="availability-panda">🐼💗</div>
       <div class="availability-kicker">A little panda surprise is waiting...</div>
       <h1>Come back on <span id="unlock-date-heading">14 December 2026</span> 🎀</h1>
-      <p class="availability-message">
-        This special love &amp; panda page is locked until the big day.
-        The countdown will keep running automatically. 💕
+      <p class="availability-message" id="unlock-message">
+        Unaku oru surprise iruku, un birthday ku na inga iruka mattan athan intha surprise. I love you Kaviya 💖
       </p>
 
       <div class="availability-countdown" aria-live="polite">
@@ -363,7 +362,7 @@
                 <div class="photo-inner-box">
                   <img id="mem-img-1" src="assets/memory1.jpg" alt="Sweet Birthday Cake Memory" />
                 </div>
-                <div id="mem-cap-1" class="photo-caption-tag">Sweet Celebration! 🎂</div>
+                <div id="mem-cap-1" class="photo-caption-tag">Always Smiling 💖</div>
               </div>
             </div>
 
@@ -378,7 +377,7 @@
                 <div class="photo-inner-box">
                   <img id="mem-img-2" src="assets/memory2.jpg" alt="Cute Gift Moment" />
                 </div>
-                <div id="mem-cap-2" class="photo-caption-tag">Little Surprises 🎁</div>
+                <div id="mem-cap-2" class="photo-caption-tag">My Favorite Picture 🌸</div>
               </div>
             </div>
 
@@ -393,7 +392,7 @@
                 <div class="photo-inner-box">
                   <img id="mem-img-3" src="assets/memory3.jpg" alt="Balloons & Smiles" />
                 </div>
-                <div id="mem-cap-3" class="photo-caption-tag">Endless Smiles! 🎈</div>
+                <div id="mem-cap-3" class="photo-caption-tag">Together Forever 🐼</div>
               </div>
             </div>
 
@@ -408,7 +407,7 @@
                 <div class="photo-inner-box">
                   <img id="mem-img-4" src="assets/memory4.jpg" alt="Blowing Out Candles" />
                 </div>
-                <div id="mem-cap-4" class="photo-caption-tag">Make A Wish 🕯️✨</div>
+                <div id="mem-cap-4" class="photo-caption-tag">Sweetest Memories 💗</div>
               </div>
             </div>
 
@@ -423,7 +422,7 @@
                 <div class="photo-inner-box">
                   <img id="mem-img-5" src="assets/memory5.jpg" alt="Forever Favorite" />
                 </div>
-                <div id="mem-cap-5" class="photo-caption-tag">Always &amp; Forever 🐼</div>
+                <div id="mem-cap-5" class="photo-caption-tag">Us &amp; Forever ❤️</div>
               </div>
             </div>
 
@@ -929,6 +928,10 @@
               <input type="datetime-local" id="cfg-unlock-datetime" class="admin-input" />
             </div>
             <div class="admin-field">
+              <label for="cfg-lock-message">Countdown Message</label>
+              <textarea id="cfg-lock-message" class="admin-textarea" rows="2" placeholder="Unaku oru surprise iruku..."></textarea>
+            </div>
+            <div class="admin-field">
               <label for="cfg-lock-note">Countdown Note</label>
               <input type="text" id="cfg-lock-note" class="admin-input" placeholder="✨ The surprise unlocks automatically at the scheduled time ✨" />
             </div>
@@ -1000,6 +1003,7 @@
         <div class="admin-footer">
           <span id="admin-save-status" class="admin-save-status"></span>
           <div class="admin-footer-actions">
+            <button class="admin-btn admin-btn-secondary" onclick="downloadSiteConfigJs()">📄 Save to Code</button>
             <button class="admin-btn admin-btn-secondary" onclick="exportAdminConfig()">⬇️ Export</button>
             <button class="admin-btn admin-btn-secondary" onclick="triggerImportAdminConfig()">⬆️ Import</button>
             <input type="file" id="admin-import-file" accept="application/json" style="display:none" onchange="importAdminConfig(event)" />
@@ -1012,6 +1016,7 @@
   </div>
 
   <script src="photo.js"></script>
+  <script src="site-config.js"></script>
   <script src="drone-show.js"></script>
   <script src="script.js"></script>
   <script>
