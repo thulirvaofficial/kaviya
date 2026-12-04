@@ -1133,7 +1133,7 @@ function startCountdown() {
   }, 1000);
 }
 
-/* ─── MIDNIGHT REVEAL -> DRONE SHOW (5s) -> PIN LOCK ─── */
+/* ─── MIDNIGHT REVEAL -> DRONE SHOW (15s) -> PIN LOCK ─── */
 let droneAutoTimer = null;
 
 function triggerMidnight() {
@@ -1157,7 +1157,7 @@ function triggerMidnight() {
       droneScreen.setAttribute('aria-hidden', 'false');
       window.DroneShow.start();
       if (droneAutoTimer) clearTimeout(droneAutoTimer);
-      droneAutoTimer = setTimeout(proceedFromDroneToPin, 5000);
+      droneAutoTimer = setTimeout(proceedFromDroneToPin, 15000);
     } else {
       const qs = document.getElementById('quiz-screen');
       if (qs) qs.classList.add('show');
